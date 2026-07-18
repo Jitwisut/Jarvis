@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AETHERIS_OS | JARVIS AI</title>
+    <link rel="stylesheet" href="/static/styles.css?v=20260718-assistant-suite" />
+  </head>
+  <body data-state="idle">
+    <canvas id="particle-canvas" aria-hidden="true"></canvas>
+    <div class="grid-overlay" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-name">JARVIS</span>
+        <nav class="topbar-nav" aria-label="เมนูหลัก">
+          <a class="active" href="#hud">ประมวลผล</a>
+          <a href="#chat">เครือข่าย</a>
+          <a href="#logs">คอร์หลัก</a>
+        </nav>
+      </div>
+      <div class="topbar-actions">
+        <span class="connection-label"><i></i> CORE ONLINE</span>
+        <button class="icon-button" type="button" title="การตั้งค่า">⚙</button>
+        <span class="profile-mark">J</span>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <aside class="left-rail">
+        <div class="core-identity">
+          <span class="brain-icon">◈</span>
+          <div><strong>JARVIS_v4.2</strong><small>STATUS: OPTIMIZED</small></div>
+        </div>
+        <nav class="rail-nav" aria-label="ส่วนของระบบ">
+          <a class="active" href="#hud"><span>◈</span>เชื่อมต่อประสาท</a>
+          <a href="#chat"><span>◷</span>ประวัติข้อมูล</a>
+          <a href="#logs"><span>⌁</span>สุขภาพระบบ</a>
+          <a href="#system-widget"><span>☁</span>สภาพแวดล้อม</a>
+          <a href="#logs"><span>◇</span>ความปลอดภัย</a>
+        </nav>
+        <div class="rail-bottom">
+          <div class="os-readout"><span class="status-dot"></span><span id="os-name">กำลังตรวจสอบระบบ...</span></div>
+          <button class="protocol-button" type="button" data-command="ตอนนี้ใช้ OS อะไร">INITIATE PROTOCOL</button>
+        </div>
+      </aside>
+
+      <section id="hud" class="hud-stage" aria-label="ศูนย์ควบคุม JARVIS">
+        <section id="system-widget" class="hud-widget health-widget">
+          <span class="bracket tl"></span><span class="bracket tr"></span>
+          <p>SYSTEM HEALTH</p>
+          <div><strong>100%</strong><span class="health-bar"><i></i></span></div>
+          <small id="system-detail">กำลังเชื่อมต่อคอร์</small>
+        </section>
+        <section class="hud-widget clock-widget">
+          <span class="bracket tr"></span><span class="bracket br"></span>
+          <p>GLOBAL TIME</p><strong id="clock">00:00:00</strong><small>UTC+07:00 BANGKOK</small>
+        </section>
+        <section class="hud-widget link-widget">
+          <span class="bracket bl"></span><span class="bracket br"></span>
+          <p>NEURAL LINK</p><strong><i class="status-dot"></i>ACTIVE</strong>
+        </section>
+
+        <div class="orbital-console">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+          <button id="voice-button" class="core-voice" type="button" title="กดเพื่อพูดคำสั่ง">
+            <span class="core-glow"></span><span class="core-title">JARVIS</span><span id="status" class="core-status">พร้อมช่วยเหลือครับ</span>
+          </button>
+          <div class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+
+        <section class="quick-actions" aria-label="คำสั่งแนะนำ">
+          <button data-command="เปิด YouTube">◉ เปิด YouTube</button>
+          <button data-command="เปิดเพลง Golden Hour">♫ เปิดเพลง</button>
+          <button data-command="ตั้งเวลา 10 นาที">⌚ ตั้งเวลา</button>
+          <button data-command="ดูสถานะเครื่อง">⌁ สถานะเครื่อง</button>
+          <button data-command="สรุป PDF">▤ อ่าน PDF</button>
+          <button data-command="เปิดกล้อง">▧ เปิดกล้อง</button>
+        </section>
+
+        <form id="composer" class="command-composer">
+          <button class="composer-mic" type="button" data-voice-proxy title="พูดคำสั่ง">⌁</button>
+          <input id="message-input" autocomplete="off" placeholder="ระบุคำสั่งของคุณที่นี่..." />
+          <button class="composer-send" type="submit" title="ส่งคำสั่ง">➤</button>
+        </form>
+      </section>
+
+      <aside class="right-panel">
+        <header class="panel-heading"><div><p>NEURAL ARCHIVE</p><h1>ประวัติสนทนา</h1></div><button class="icon-button" type="button">⋮</button></header>
+        <section id="chat" class="chat-feed" aria-live="polite">
+          <article class="message assistant">
+            <div class="message-bubble"><span class="message-author">JARVIS</span><p>ผมพร้อมช่วยเปิดเว็บไซต์ โปรแกรม บอกเวลา และรับคำสั่งเสียงครับ</p></div>
+            <time>JARVIS · NOW</time>
+          </article>
+        </section>
+        <section id="logs" class="activity-panel">
+          <div class="activity-heading"><div><p>COMMAND TELEMETRY</p><h2>กิจกรรมล่าสุด</h2></div><button id="refresh-logs" type="button">รีเฟรช</button></div>
+          <div id="log-list"><p class="empty">ยังไม่มีคำสั่ง</p></div>
+        </section>
+        <footer class="panel-footer"><span>LOCAL AI CORE</span><span>© JARVIS</span></footer>
+      </aside>
+    </main>
+
+    <dialog id="confirm-dialog"><h2>ยืนยันคำสั่ง</h2><p>คำสั่งนี้ต้องการการยืนยันจากคุณ</p><div><button id="cancel-confirm">ยกเลิก</button><button id="approve-confirm">ยืนยัน</button></div></dialog>
+    <dialog id="apps-dialog" class="apps-dialog"><header><div><p>INSTALLED APPLICATIONS</p><h2>แอปในเครื่อง</h2></div><button id="close-apps-dialog" type="button" title="ปิด">×</button></header><p id="apps-count">กำลังค้นหาแอป...</p><div id="apps-list" class="apps-list"></div></dialog>
+
+    <dialog id="timers-dialog" class="feature-dialog">
+      <header><div><p>TEMPORAL CONTROL</p><h2>เวลาและการแจ้งเตือน</h2></div><button data-close-dialog="timers-dialog" type="button">×</button></header>
+      <p id="timers-count" class="dialog-status">กำลังอ่านรายการ...</p><div id="timers-list" class="data-list"></div>
+    </dialog>
+
+    <dialog id="system-dialog" class="feature-dialog">
+      <header><div><p>SYSTEM TELEMETRY</p><h2>สถานะเครื่อง</h2></div><button data-close-dialog="system-dialog" type="button">×</button></header>
+      <div id="system-cards" class="metric-grid"></div><p id="network-detail" class="dialog-status"></p>
+    </dialog>
+
+    <dialog id="files-dialog" class="feature-dialog">
+      <header><div><p>FILE INDEX</p><h2>ผลการค้นหาไฟล์</h2></div><button data-close-dialog="files-dialog" type="button">×</button></header>
+      <p id="files-count" class="dialog-status">กำลังค้นหา...</p><div id="files-list" class="data-list file-results"></div>
+    </dialog>
+
+    <dialog id="document-dialog" class="feature-dialog document-dialog">
+      <header><div><p>DOCUMENT INTELLIGENCE</p><h2>สรุปและถาม PDF</h2></div><button data-close-dialog="document-dialog" type="button">×</button></header>
+      <form id="pdf-upload-form" class="dialog-form">
+        <label class="file-picker">เลือก PDF<input id="pdf-file" type="file" accept="application/pdf,.pdf" required /></label>
+        <button type="submit">อัปโหลดและสรุป</button>
+      </form>
+      <p id="pdf-status" class="dialog-status">รองรับ PDF ที่มีข้อความ ขนาดไม่เกิน 20 MB</p>
+      <div id="pdf-summary" class="analysis-output" hidden></div>
+      <form id="pdf-question-form" class="dialog-form" hidden>
+        <input id="pdf-question" placeholder="ถามคำถามจากเอกสาร..." required />
+        <button type="submit">ถาม JARVIS</button>
+      </form>
+      <div id="pdf-answer" class="analysis-output" hidden></div>
+    </dialog>
+
+    <dialog id="camera-dialog" class="feature-dialog camera-dialog">
+      <header><div><p>VISUAL SENSOR</p><h2>กล้องและการวิเคราะห์ภาพ</h2></div><button id="close-camera-dialog" type="button">×</button></header>
+      <div class="camera-preview"><video id="camera-video" playsinline autoplay muted></video><canvas id="camera-canvas" hidden></canvas></div>
+      <div class="camera-actions"><button id="start-camera" type="button">เปิดกล้อง</button><button id="analyze-scene" type="button">ถ่ายและอธิบาย</button><button id="read-camera-text" type="button">อ่านข้อความ</button><button id="detect-camera-objects" type="button">ตรวจวัตถุ</button></div>
+      <p id="camera-status" class="dialog-status">กดเปิดกล้องและอนุญาตสิทธิ์เมื่อเบราว์เซอร์ถาม</p>
+      <div id="camera-analysis" class="analysis-output" hidden></div>
+    </dialog>
+
+    <dialog id="alarm-dialog" class="alarm-dialog">
+      <p>JARVIS ALERT</p><h2 id="alarm-title">หมดเวลาแล้ว</h2><button id="dismiss-alarm" type="button">รับทราบและหยุดเสียง</button>
+    </dialog>
+
+    <script src="/static/app.js?v=20260718-assistant-suite"></script>
+  </body>
+</html>

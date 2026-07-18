@@ -6,7 +6,9 @@
 
 - Desktop-style dashboard with Thai chat, activity states, logs, and optional browser voice input/output.
 - FastAPI AI Core with Gemini 2.5, an intent router, tool registry, SQLite command log, and WebSocket status updates.
-- เปิดแอปที่ตรวจพบใน macOS, เว็บไซต์ใดก็ได้, ค้นเว็บ และค้นเพลงบน YouTube
+- เปิดแอปที่ตรวจพบใน macOS และ Windows, เว็บไซต์ใดก็ได้, ค้นเว็บ และค้นเพลงบน YouTube
+- ปุ่ม `เปิดเพลง` มี popup ให้พิมพ์ชื่อเพลง และปุ่ม `ตั้งเวลา` มีแบบฟอร์มเลือกเวลา หน่วย ประเภท และชื่อเตือน
+- คำสั่ง `เปิดอะไรได้บ้าง` หรือ `ทำอะไรได้บ้าง` แสดง popup รายชื่อแอปที่กดเปิดได้ พร้อมรายการความสามารถ
 - ตัวจับเวลา นาฬิกาปลุก และการแจ้งเตือน พร้อม popup/เสียงเมื่อครบเวลา
 - ดู CPU, RAM, ดิสก์, แบตเตอรี่ และเครือข่าย
 - ค้นหา/เปิด/สร้าง/ย้าย/จัดหมวดไฟล์ โดยงานที่ย้ายหรือสร้างไฟล์ต้องยืนยันก่อน
@@ -67,6 +69,7 @@ This produces `dist\\JARVIS\\JARVIS.exe`. Build on Windows so PyInstaller select
 - `เปิดแอป Spotify`
 - `เปิดเว็บไซต์ github.com`
 - `ในเครื่องมีแอพอะไรบ้าง`
+- `เปิดอะไรได้บ้าง`
 - `ตั้งเวลา 10 นาที`
 - `เตือนโทรหาลูกค้าตอนบ่ายสาม`
 - `ดูสถานะเครื่อง`
@@ -96,4 +99,4 @@ JARVIS detects the OS at runtime. The same safe commands open these applications
 | `เปิด Visual Studio Code` | Visual Studio Code | Visual Studio Code |
 | `เปิดแอปรูปภาพ` | Microsoft Photos | Photos |
 
-On macOS, JARVIS finds application bundles from `/Applications` and `~/Applications`, then opens the exact discovered app path. It never passes a user or AI-generated string to a shell.
+On macOS, JARVIS finds application bundles from `/Applications` and `~/Applications`. On Windows, it finds shortcuts from the current-user and all-user Start Menu folders, in addition to safe built-in aliases such as Notepad and Calculator. JARVIS opens only a matched path or known command and never passes a user or AI-generated string to a shell.

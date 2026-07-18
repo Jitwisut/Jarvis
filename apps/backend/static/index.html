@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AETHERIS_OS | JARVIS AI</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20260718-assistant-suite" />
+    <link rel="stylesheet" href="/static/styles.css?v=20260718-music-timer-windows" />
   </head>
   <body data-state="idle">
     <canvas id="particle-canvas" aria-hidden="true"></canvas>
@@ -15,14 +15,14 @@
       <div class="topbar-brand">
         <span class="brand-name">JARVIS</span>
         <nav class="topbar-nav" aria-label="เมนูหลัก">
-          <a class="active" href="#hud">ประมวลผล</a>
-          <a href="#chat">เครือข่าย</a>
-          <a href="#logs">คอร์หลัก</a>
+          <a class="active" href="#hud" data-nav-action="assistant">ประมวลผล</a>
+          <a href="#system-widget" data-nav-action="network">เครือข่าย</a>
+          <a href="#logs" data-nav-action="system">คอร์หลัก</a>
         </nav>
       </div>
       <div class="topbar-actions">
         <span class="connection-label"><i></i> CORE ONLINE</span>
-        <button class="icon-button" type="button" title="การตั้งค่า">⚙</button>
+        <button id="settings-button" class="icon-button" type="button" title="การตั้งค่าและความปลอดภัย" aria-label="การตั้งค่าและความปลอดภัย">⚙</button>
         <span class="profile-mark">J</span>
       </div>
     </header>
@@ -34,11 +34,11 @@
           <div><strong>JARVIS_v4.2</strong><small>STATUS: OPTIMIZED</small></div>
         </div>
         <nav class="rail-nav" aria-label="ส่วนของระบบ">
-          <a class="active" href="#hud"><span>◈</span>เชื่อมต่อประสาท</a>
-          <a href="#chat"><span>◷</span>ประวัติข้อมูล</a>
-          <a href="#logs"><span>⌁</span>สุขภาพระบบ</a>
-          <a href="#system-widget"><span>☁</span>สภาพแวดล้อม</a>
-          <a href="#logs"><span>◇</span>ความปลอดภัย</a>
+          <a class="active" href="#hud" data-nav-action="assistant"><span>◈</span>เชื่อมต่อประสาท</a>
+          <a href="#chat" data-nav-action="history"><span>◷</span>ประวัติข้อมูล</a>
+          <a href="#system-widget" data-nav-action="system"><span>⌁</span>สุขภาพระบบ</a>
+          <a href="#hud" data-nav-action="environment"><span>☁</span>สภาพแวดล้อม</a>
+          <a href="#logs" data-nav-action="security"><span>◇</span>ความปลอดภัย</a>
         </nav>
         <div class="rail-bottom">
           <div class="os-readout"><span class="status-dot"></span><span id="os-name">กำลังตรวจสอบระบบ...</span></div>
@@ -64,30 +64,32 @@
 
         <div class="orbital-console">
           <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
-          <button id="voice-button" class="core-voice" type="button" title="กดเพื่อพูดคำสั่ง">
-            <span class="core-glow"></span><span class="core-title">JARVIS</span><span id="status" class="core-status">พร้อมช่วยเหลือครับ</span>
+          <button id="voice-button" class="core-voice" type="button" title="กดเพื่อพูดคำสั่งกับ JARVIS" aria-label="กดเพื่อพูดคำสั่งกับ JARVIS">
+            <span class="core-glow"></span>
+            <span class="core-mic-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 1 0-7 0v7a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M5.5 11.5V12a6.5 6.5 0 0 0 13 0v-.5M12 18.5V22M8.5 22h7"/></svg></span>
+            <span class="core-title">JARVIS</span><span class="core-mic-hint">กดเพื่อพูด</span><span id="status" class="core-status">ไมโครโฟนพร้อมใช้งาน</span>
           </button>
           <div class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
 
         <section class="quick-actions" aria-label="คำสั่งแนะนำ">
           <button data-command="เปิด YouTube">◉ เปิด YouTube</button>
-          <button data-command="เปิดเพลง Golden Hour">♫ เปิดเพลง</button>
-          <button data-command="ตั้งเวลา 10 นาที">⌚ ตั้งเวลา</button>
+          <button id="open-music-dialog" type="button">♫ เปิดเพลง</button>
+          <button id="open-timer-dialog" type="button">⌚ ตั้งเวลา</button>
           <button data-command="ดูสถานะเครื่อง">⌁ สถานะเครื่อง</button>
           <button data-command="สรุป PDF">▤ อ่าน PDF</button>
           <button data-command="เปิดกล้อง">▧ เปิดกล้อง</button>
         </section>
 
         <form id="composer" class="command-composer">
-          <button class="composer-mic" type="button" data-voice-proxy title="พูดคำสั่ง">⌁</button>
+          <button class="composer-mic" type="button" data-voice-proxy title="พูดคำสั่งด้วยไมโครโฟน" aria-label="พูดคำสั่งด้วยไมโครโฟน"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 1 0-7 0v7a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M5.5 11.5V12a6.5 6.5 0 0 0 13 0v-.5M12 18.5V22M8.5 22h7"/></svg></button>
           <input id="message-input" autocomplete="off" placeholder="ระบุคำสั่งของคุณที่นี่..." />
           <button class="composer-send" type="submit" title="ส่งคำสั่ง">➤</button>
         </form>
       </section>
 
       <aside class="right-panel">
-        <header class="panel-heading"><div><p>NEURAL ARCHIVE</p><h1>ประวัติสนทนา</h1></div><button class="icon-button" type="button">⋮</button></header>
+        <header class="panel-heading"><div><p>NEURAL ARCHIVE</p><h1>ประวัติสนทนา</h1></div><button id="history-menu-button" class="icon-button" type="button" title="ดูประวัติคำสั่ง" aria-label="ดูประวัติคำสั่ง">⋮</button></header>
         <section id="chat" class="chat-feed" aria-live="polite">
           <article class="message assistant">
             <div class="message-bubble"><span class="message-author">JARVIS</span><p>ผมพร้อมช่วยเปิดเว็บไซต์ โปรแกรม บอกเวลา และรับคำสั่งเสียงครับ</p></div>
@@ -103,10 +105,31 @@
     </main>
 
     <dialog id="confirm-dialog"><h2>ยืนยันคำสั่ง</h2><p>คำสั่งนี้ต้องการการยืนยันจากคุณ</p><div><button id="cancel-confirm">ยกเลิก</button><button id="approve-confirm">ยืนยัน</button></div></dialog>
-    <dialog id="apps-dialog" class="apps-dialog"><header><div><p>INSTALLED APPLICATIONS</p><h2>แอปในเครื่อง</h2></div><button id="close-apps-dialog" type="button" title="ปิด">×</button></header><p id="apps-count">กำลังค้นหาแอป...</p><div id="apps-list" class="apps-list"></div></dialog>
+    <dialog id="apps-dialog" class="apps-dialog">
+      <header><div><p>APP & CAPABILITY CATALOG</p><h2>JARVIS เปิดและทำอะไรได้บ้าง</h2></div><button id="close-apps-dialog" type="button" title="ปิด">×</button></header>
+      <section class="catalog-section"><div class="catalog-heading"><h3>แอปที่เปิดได้</h3><p id="apps-count">กำลังค้นหาแอป...</p></div><div id="apps-list" class="apps-list"></div></section>
+      <section class="catalog-section capabilities-section"><div class="catalog-heading"><h3>ความสามารถที่ใช้งานได้</h3><p id="capabilities-count"></p></div><div id="capabilities-list" class="capabilities-list"></div></section>
+    </dialog>
 
-    <dialog id="timers-dialog" class="feature-dialog">
+    <dialog id="music-dialog" class="feature-dialog compact-control-dialog">
+      <header><div><p>MUSIC SEARCH</p><h2>เปิดเพลงบน YouTube</h2></div><button data-close-dialog="music-dialog" type="button">×</button></header>
+      <form id="music-search-form" class="control-form music-control-form">
+        <label><span>ชื่อเพลงหรือศิลปิน</span><input id="music-query" type="text" autocomplete="off" placeholder="เช่น Golden Hour, Musketeers" required /></label>
+        <button type="submit">♫ ค้นหาและเปิดเพลง</button>
+      </form>
+      <p class="dialog-note">JARVIS จะเปิดหน้าผลการค้นหา YouTube ตามชื่อที่พิมพ์</p>
+    </dialog>
+
+    <dialog id="timers-dialog" class="feature-dialog timer-dialog">
       <header><div><p>TEMPORAL CONTROL</p><h2>เวลาและการแจ้งเตือน</h2></div><button data-close-dialog="timers-dialog" type="button">×</button></header>
+      <form id="timer-create-form" class="control-form timer-control-form">
+        <label><span>เวลา</span><input id="timer-value" type="number" inputmode="numeric" min="1" max="525600" value="10" required /></label>
+        <label><span>หน่วย</span><select id="timer-unit"><option value="วินาที">วินาที</option><option value="นาที" selected>นาที</option><option value="ชั่วโมง">ชั่วโมง</option></select></label>
+        <label><span>ประเภท</span><select id="timer-kind"><option value="timer">นับถอยหลัง</option><option value="reminder">แจ้งเตือน</option></select></label>
+        <label class="timer-label-field"><span>ชื่อเตือน</span><input id="timer-label" type="text" autocomplete="off" placeholder="เช่น โทรหาลูกค้า (ไม่บังคับ)" /></label>
+        <button type="submit">⌚ เริ่มจับเวลา</button>
+      </form>
+      <p id="timer-form-status" class="dialog-note">กรอกเวลาแล้วกดเริ่ม ระบบจะแจ้งเตือนด้วย popup และเสียง</p>
       <p id="timers-count" class="dialog-status">กำลังอ่านรายการ...</p><div id="timers-list" class="data-list"></div>
     </dialog>
 
@@ -139,14 +162,29 @@
       <header><div><p>VISUAL SENSOR</p><h2>กล้องและการวิเคราะห์ภาพ</h2></div><button id="close-camera-dialog" type="button">×</button></header>
       <div class="camera-preview"><video id="camera-video" playsinline autoplay muted></video><canvas id="camera-canvas" hidden></canvas></div>
       <div class="camera-actions"><button id="start-camera" type="button">เปิดกล้อง</button><button id="analyze-scene" type="button">ถ่ายและอธิบาย</button><button id="read-camera-text" type="button">อ่านข้อความ</button><button id="detect-camera-objects" type="button">ตรวจวัตถุ</button></div>
-      <p id="camera-status" class="dialog-status">กดเปิดกล้องและอนุญาตสิทธิ์เมื่อเบราว์เซอร์ถาม</p>
-      <div id="camera-analysis" class="analysis-output" hidden></div>
+      <div class="camera-result">
+        <p id="camera-status" class="dialog-status">กดเปิดกล้องและอนุญาตสิทธิ์เมื่อเบราว์เซอร์ถาม</p>
+        <div id="camera-analysis" class="analysis-output" hidden></div>
+      </div>
     </dialog>
 
     <dialog id="alarm-dialog" class="alarm-dialog">
       <p>JARVIS ALERT</p><h2 id="alarm-title">หมดเวลาแล้ว</h2><button id="dismiss-alarm" type="button">รับทราบและหยุดเสียง</button>
     </dialog>
 
-    <script src="/static/app.js?v=20260718-assistant-suite"></script>
+    <dialog id="security-dialog" class="feature-dialog security-dialog">
+      <header><div><p>SECURITY & CAPABILITIES</p><h2>การตั้งค่าและความปลอดภัย</h2></div><button data-close-dialog="security-dialog" type="button">×</button></header>
+      <div class="security-grid">
+        <article><span>AI CORE</span><strong id="security-ai-status">กำลังตรวจสอบ...</strong><small>Gemini ใช้ตอบคำถาม วิเคราะห์ PDF และภาพ</small></article>
+        <article><span>MICROPHONE</span><strong id="security-mic-status">กำลังตรวจสอบ...</strong><small>เบราว์เซอร์จะขอสิทธิ์ก่อนรับเสียง</small></article>
+        <article><span>CAMERA</span><strong id="security-camera-status">กำลังตรวจสอบ...</strong><small>ส่งภาพให้ Gemini เฉพาะเมื่อกดวิเคราะห์</small></article>
+        <article><span>FILE ACTIONS</span><strong>CONFIRM REQUIRED</strong><small>สร้าง ย้าย หรือจัดหมวดไฟล์ต้องกดยืนยัน</small></article>
+        <article><span>EMAIL</span><strong>DRAFT ONLY</strong><small>JARVIS เปิดฉบับร่างและจะไม่ส่งอัตโนมัติ</small></article>
+        <article><span>OPERATING SYSTEM</span><strong id="security-os-status">กำลังตรวจสอบ...</strong><small>ตรวจจับระบบโดยอัตโนมัติ</small></article>
+      </div>
+      <div class="security-actions"><button id="security-test-mic" type="button">🎙 ทดสอบไมโครโฟน</button><button id="security-open-camera" type="button">▧ เปิดศูนย์กล้อง</button></div>
+    </dialog>
+
+    <script src="/static/app.js?v=20260718-music-timer-windows"></script>
   </body>
 </html>

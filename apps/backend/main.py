@@ -21,7 +21,7 @@ from apps.backend.providers.llm import LLMProvider
 from apps.backend.services.documents import DocumentStore
 from apps.backend.services.timers import timer_store
 from apps.backend.tools.assistant_tools import search_files_data, system_details_data
-from apps.backend.tools.system_tools import list_available_applications, system_info
+from apps.backend.tools.system_tools import available_capabilities, list_available_applications, system_info
 
 logs = CommandLogStore(settings.data_dir / "jarvis.db")
 assistant = Assistant(logs, PermissionChecker(settings.confirmation_ttl_seconds))
@@ -88,7 +88,11 @@ async def detailed_system() -> dict:
 @app.get("/api/applications")
 async def applications() -> dict:
     available = list_available_applications()
-    return {"count": len(available), "applications": available}
+    return {
+        "count": len(available),
+        "applications": available,
+        "capabilities": available_capabilities(),
+    }
 
 
 @app.get("/api/timers")

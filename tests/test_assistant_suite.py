@@ -15,7 +15,7 @@ from apps.backend import main
 from apps.backend.jarvis.intent_router import IntentRouter
 from apps.backend.jarvis.tool_registry import ToolRegistry
 from apps.backend.services.timers import TimerStore
-from apps.backend.tools import assistant_tools
+from apps.backend.tools import assistant_tools, system_tools
 
 
 class IdCollector(HTMLParser):
@@ -47,6 +47,8 @@ class IntentRouterTests(unittest.TestCase):
             "ร่างอีเมลถึง test@example.com เรื่อง ประชุม": "draft_email",
             "เปิด Facebook": "open_website",
             "ค้นหา generative ai": "search_web",
+            "เปิดอะไรได้บ้าง": "list_applications",
+            "ทำอะไรได้บ้าง": "list_applications",
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
@@ -57,6 +59,41 @@ class IntentRouterTests(unittest.TestCase):
         for name in ("create_file", "move_file", "organize_files", "create_todo", "draft_email"):
             with self.subTest(name=name):
                 self.assertEqual(registry.get(name).risk_level, "medium")
+
+    def test_timer_and_reminder_labels_from_popup_commands(self) -> None:
+        timer = self.router.route("ตั้งเวลา 5 นาที ชื่อ ทำอาหาร")
+        reminder = self.router.route("เตือน โทรหาลูกค้า ในอีก 10 นาที")
+        self.assertEqual(timer.entities, {"seconds": "300", "label": "ทำอาหาร"})
+        self.assertEqual(reminder.entities, {"seconds": "600", "label": "โทรหาลูกค้า"})
+
+
+class WindowsApplicationTests(unittest.TestCase):
+    def test_windows_start_menu_catalog_is_listed_and_searchable(self) -> None:
+        catalog = [
+            (Path("Spotify.lnk"), "Spotify", {"spotify"}),
+            (Path("Discord.lnk"), "Discord", {"discord"}),
+        ]
+        with patch.object(system_tools, "_windows_application_catalog", return_value=catalog), patch.object(
+            system_tools.os, "name", "nt"
+        ), patch.object(system_tools.platform, "system", return_value="Windows"):
+            applications = system_tools.list_available_applications()
+            capabilities = system_tools.available_capabilities()
+        self.assertIn("Spotify", applications)
+        self.assertIn("Microsoft Photos", applications)
+        self.assertTrue(any("Windows Start Menu" in item["title"] for item in capabilities))
+        with patch.object(system_tools, "_windows_application_catalog", return_value=catalog):
+            shortcut, display_name = system_tools._find_windows_application("Spotify")
+        self.assertEqual(shortcut.name, "Spotify.lnk")
+        self.assertEqual(display_name, "Spotify")
+
+    def test_windows_discovered_shortcut_is_opened(self) -> None:
+        catalog = [(Path("Spotify.lnk"), "Spotify", {"spotify"})]
+        with patch.object(system_tools, "_windows_application_catalog", return_value=catalog), patch.object(
+            system_tools.os, "name", "nt"
+        ), patch.object(system_tools.os, "startfile", create=True) as startfile:
+            answer = system_tools.open_application("Spotify")
+        startfile.assert_called_once_with("Spotify.lnk")
+        self.assertEqual(answer, "เปิด Spotify ให้แล้วครับ")
 
 
 class TimerAndFileTests(unittest.TestCase):
@@ -99,6 +136,9 @@ class ApiAndUiTests(unittest.TestCase):
             "/api/vision/analyze", json={"image_data": "x" * 20, "prompt": "test"}
         )
         self.assertEqual(bad_image.status_code, 400)
+        applications = self.client.get("/api/applications")
+        self.assertEqual(applications.status_code, 200)
+        self.assertIn("capabilities", applications.json())
 
     def test_document_and_vision_success_contracts(self) -> None:
         fake_document = SimpleNamespace(id="a" * 32, name="report.pdf", page_count=2)
@@ -133,8 +173,17 @@ class ApiAndUiTests(unittest.TestCase):
             "document-dialog",
             "camera-dialog",
             "alarm-dialog",
+            "security-dialog",
+            "music-dialog",
         ):
             self.assertIn(dialog_id, parser.ids)
+        for action in ("assistant", "history", "system", "network", "environment", "security"):
+            self.assertIn(f'data-nav-action="{action}"', html)
+        self.assertIn('class="core-mic-icon"', html)
+        self.assertIn('aria-label="กดเพื่อพูดคำสั่งกับ JARVIS"', html)
+        self.assertIn('id="music-search-form"', html)
+        self.assertIn('id="timer-create-form"', html)
+        self.assertIn('id="capabilities-list"', html)
 
 
 if __name__ == "__main__":

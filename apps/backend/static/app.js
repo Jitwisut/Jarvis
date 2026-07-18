@@ -5,12 +5,14 @@ const status = document.querySelector('#status');
 const voiceButton = document.querySelector('#voice-button');
 const confirmDialog = document.querySelector('#confirm-dialog');
 const appsDialog = document.querySelector('#apps-dialog');
+const musicDialog = document.querySelector('#music-dialog');
 const timersDialog = document.querySelector('#timers-dialog');
 const systemDialog = document.querySelector('#system-dialog');
 const filesDialog = document.querySelector('#files-dialog');
 const documentDialog = document.querySelector('#document-dialog');
 const cameraDialog = document.querySelector('#camera-dialog');
 const alarmDialog = document.querySelector('#alarm-dialog');
+const securityDialog = document.querySelector('#security-dialog');
 let confirmationToken = null;
 let currentDocumentId = null;
 let cameraStream = null;
@@ -95,6 +97,40 @@ async function apiJson(url, options = {}) {
   return result;
 }
 
+function appendFormattedText(element, text) {
+  text.split('**').forEach((part, index) => {
+    if (!part) return;
+    const node = index % 2 ? document.createElement('strong') : document.createTextNode(part);
+    if (index % 2) node.textContent = part;
+    element.append(node);
+  });
+}
+
+function renderAnalysis(container, text) {
+  container.replaceChildren();
+  let list = null;
+  text.split(/\r?\n/).forEach(rawLine => {
+    const line = rawLine.trim();
+    if (!line) { list = null; return; }
+    const bullet = line.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/);
+    if (bullet) {
+      if (!list) {
+        list = document.createElement('ul');
+        container.append(list);
+      }
+      const item = document.createElement('li');
+      appendFormattedText(item, bullet[1]);
+      list.append(item);
+      return;
+    }
+    list = null;
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const paragraph = document.createElement(heading ? 'h3' : 'p');
+    appendFormattedText(paragraph, heading ? heading[1] : line);
+    container.append(paragraph);
+  });
+}
+
 async function handleResult(result) {
   if (result.intent === 'list_applications') await showApplications();
   if (['set_timer', 'set_reminder', 'list_timers', 'cancel_timer'].includes(result.intent)) {
@@ -109,6 +145,67 @@ async function handleResult(result) {
     await startCamera();
   }
 }
+
+function highlightTarget(element) {
+  element.classList.remove('nav-target-flash');
+  requestAnimationFrame(() => element.classList.add('nav-target-flash'));
+  setTimeout(() => element.classList.remove('nav-target-flash'), 1200);
+}
+
+async function showSecurityCenter() {
+  if (!securityDialog.open) securityDialog.showModal();
+  document.querySelector('#security-mic-status').textContent = Recognition ? 'VOICE INPUT READY' : 'NOT SUPPORTED';
+  document.querySelector('#security-camera-status').textContent = navigator.mediaDevices?.getUserMedia ? 'CAMERA AVAILABLE' : 'NOT SUPPORTED';
+  try {
+    const [health, system] = await Promise.all([apiJson('/api/health'), apiJson('/api/system')]);
+    document.querySelector('#security-ai-status').textContent = health.mode === 'gemini' ? 'GEMINI ONLINE' : 'LOCAL DEMO';
+    document.querySelector('#security-os-status').textContent = `${system.name} ${system.version}`;
+  } catch (_) {
+    document.querySelector('#security-ai-status').textContent = 'UNAVAILABLE';
+    document.querySelector('#security-os-status').textContent = 'UNAVAILABLE';
+  }
+}
+
+document.querySelectorAll('[data-nav-action]').forEach(link => link.addEventListener('click', async event => {
+  event.preventDefault();
+  const nav = link.closest('nav');
+  nav.querySelectorAll('[data-nav-action]').forEach(item => item.classList.remove('active'));
+  link.classList.add('active');
+  const action = link.dataset.navAction;
+  if (action === 'assistant') {
+    highlightTarget(document.querySelector('#hud'));
+    input.focus();
+    if (innerWidth <= 930) document.querySelector('#hud').scrollIntoView({ behavior: 'smooth' });
+  } else if (action === 'history') {
+    const panel = document.querySelector('.right-panel');
+    highlightTarget(panel);
+    chat.scrollTop = chat.scrollHeight;
+    if (innerWidth <= 930) panel.scrollIntoView({ behavior: 'smooth' });
+  } else if (action === 'system' || action === 'network') {
+    await showSystemDetails();
+  } else if (action === 'environment') {
+    if (!cameraDialog.open) cameraDialog.showModal();
+    document.querySelector('#camera-status').textContent = cameraStream ? 'กล้องพร้อมแล้ว' : 'กด “เปิดกล้อง” เพื่อดูและวิเคราะห์สภาพแวดล้อม';
+  } else if (action === 'security') {
+    await showSecurityCenter();
+  }
+}));
+
+document.querySelector('#settings-button').addEventListener('click', showSecurityCenter);
+document.querySelector('#history-menu-button').addEventListener('click', () => {
+  const activity = document.querySelector('#logs');
+  highlightTarget(activity);
+  activity.scrollTop = 0;
+});
+document.querySelector('#security-test-mic').addEventListener('click', () => {
+  securityDialog.close();
+  voiceButton.click();
+});
+document.querySelector('#security-open-camera').addEventListener('click', () => {
+  securityDialog.close();
+  if (!cameraDialog.open) cameraDialog.showModal();
+  document.querySelector('#camera-status').textContent = cameraStream ? 'กล้องพร้อมแล้ว' : 'กด “เปิดกล้อง” เพื่อเริ่มใช้งาน';
+});
 
 async function sendMessage(text) {
   if (!text) return;
@@ -144,6 +241,32 @@ document.querySelectorAll('[data-command]').forEach(button => button.addEventLis
   primeAlarmAudio();
   sendMessage(button.dataset.command);
 }));
+document.querySelector('#open-music-dialog').addEventListener('click', () => {
+  if (!musicDialog.open) musicDialog.showModal();
+  document.querySelector('#music-query').focus();
+});
+document.querySelector('#open-timer-dialog').addEventListener('click', showTimers);
+document.querySelector('#music-search-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const query = document.querySelector('#music-query').value.trim();
+  if (!query) return;
+  musicDialog.close();
+  await sendMessage(`เปิดเพลง ${query}`);
+});
+document.querySelector('#timer-create-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const value = document.querySelector('#timer-value').value;
+  const unit = document.querySelector('#timer-unit').value;
+  const kind = document.querySelector('#timer-kind').value;
+  const label = document.querySelector('#timer-label').value.trim();
+  const formStatus = document.querySelector('#timer-form-status');
+  formStatus.textContent = 'กำลังตั้งเวลา...';
+  const command = kind === 'reminder'
+    ? `เตือน ${label || 'หมดเวลา'} ในอีก ${value} ${unit}`
+    : `ตั้งเวลา ${value} ${unit}${label ? ` ชื่อ ${label}` : ''}`;
+  await sendMessage(command);
+  formStatus.textContent = kind === 'reminder' ? 'ตั้งการแจ้งเตือนเรียบร้อย' : 'เริ่มนับถอยหลังแล้ว';
+});
 document.querySelectorAll('[data-voice-proxy]').forEach(button => button.addEventListener('click', () => voiceButton.click()));
 document.querySelector('#cancel-confirm').addEventListener('click', () => {
   confirmationToken = null;
@@ -214,19 +337,42 @@ async function loadSystem() {
 async function showApplications() {
   const count = document.querySelector('#apps-count');
   const list = document.querySelector('#apps-list');
+  const capabilitiesCount = document.querySelector('#capabilities-count');
+  const capabilitiesList = document.querySelector('#capabilities-list');
   count.textContent = 'กำลังค้นหาแอป...';
   list.replaceChildren();
+  capabilitiesCount.textContent = 'กำลังอ่านความสามารถ...';
+  capabilitiesList.replaceChildren();
   if (!appsDialog.open) appsDialog.showModal();
   try {
     const result = await apiJson('/api/applications');
-    count.textContent = `พบ ${result.count} แอปที่ติดตั้งอยู่`;
+    count.textContent = `พบ ${result.count} แอป`;
     result.applications.forEach(name => {
-      const item = document.createElement('span');
-      item.textContent = name;
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.textContent = `▣ ${name}`;
+      item.title = `เปิด ${name}`;
+      item.addEventListener('click', () => {
+        appsDialog.close();
+        sendMessage(`เปิดแอป ${name}`);
+      });
       list.append(item);
+    });
+    const capabilities = result.capabilities || [];
+    capabilitiesCount.textContent = `${capabilities.length} ความสามารถ`;
+    capabilities.forEach(capability => {
+      const card = document.createElement('article');
+      card.className = 'capability-card';
+      const title = document.createElement('strong');
+      title.textContent = capability.title;
+      const example = document.createElement('small');
+      example.textContent = `ตัวอย่าง: ${capability.example}`;
+      card.append(title, example);
+      capabilitiesList.append(card);
     });
   } catch (_) {
     count.textContent = 'ไม่สามารถอ่านรายชื่อแอปได้';
+    capabilitiesCount.textContent = 'ไม่สามารถอ่านความสามารถได้';
   }
 }
 
@@ -415,7 +561,7 @@ document.querySelector('#pdf-upload-form').addEventListener('submit', async even
     const result = await apiJson('/api/documents/upload', { method: 'POST', body });
     currentDocumentId = result.document_id;
     pdfStatus.textContent = `${result.name} · ${result.page_count} หน้า`;
-    summary.textContent = result.summary;
+    renderAnalysis(summary, result.summary);
     summary.hidden = false;
     document.querySelector('#pdf-question-form').hidden = false;
   } catch (error) {
@@ -436,7 +582,7 @@ document.querySelector('#pdf-question-form').addEventListener('submit', async ev
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ document_id: currentDocumentId, question: questionInput.value }),
     });
-    answer.textContent = result.answer;
+    renderAnalysis(answer, result.answer);
   } catch (error) {
     answer.textContent = error.message;
   }
@@ -487,7 +633,7 @@ async function captureAndAnalyze(prompt) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image_data: cameraCanvas.toDataURL('image/jpeg', 0.85), prompt }),
     });
-    analysis.textContent = result.answer;
+    renderAnalysis(analysis, result.answer);
     cameraStatus.textContent = 'วิเคราะห์ภาพสำเร็จ';
   } catch (error) {
     analysis.textContent = error.message;
@@ -515,8 +661,9 @@ if (Recognition) {
   voiceButton.addEventListener('click', () => {
     primeAlarmAudio();
     form.classList.add('listening');
-    setState('กำลังฟัง...', 'listening');
-    recognition.start();
+    voiceButton.setAttribute('aria-pressed', 'true');
+    setState('กำลังฟัง... พูดได้เลยครับ', 'listening');
+    try { recognition.start(); } catch (_) { setState('ไมโครโฟนกำลังทำงานอยู่', 'listening'); }
   });
   recognition.onresult = event => {
     form.classList.remove('listening');
@@ -524,12 +671,19 @@ if (Recognition) {
   };
   recognition.onerror = () => {
     form.classList.remove('listening');
+    voiceButton.setAttribute('aria-pressed', 'false');
     setState('ฟังเสียงไม่สำเร็จ', 'error');
   };
-  recognition.onend = () => form.classList.remove('listening');
+  recognition.onend = () => {
+    form.classList.remove('listening');
+    voiceButton.setAttribute('aria-pressed', 'false');
+    if (document.body.dataset.state === 'listening') setState('ไมโครโฟนพร้อมใช้งาน');
+  };
 } else {
   voiceButton.disabled = true;
   voiceButton.title = 'เบราว์เซอร์นี้ไม่รองรับเสียง';
+  document.querySelectorAll('[data-voice-proxy]').forEach(button => { button.disabled = true; });
+  setState('เบราว์เซอร์นี้ไม่รองรับคำสั่งเสียง', 'error');
 }
 
 const protocol = location.protocol === 'https:' ? 'wss' : 'ws';

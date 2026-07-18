@@ -73,10 +73,18 @@ class IntentRouter:
             return Intent("list_timers")
         if any(term in normalized for term in ("ตั้งเวลา", "นับถอยหลัง", "จับเวลา", "set timer")):
             seconds = self._duration_seconds(normalized)
-            return Intent("set_timer", {"seconds": str(seconds or 0), "label": "ตัวจับเวลา"})
-        if normalized.startswith(("เตือน", "ตั้งเตือน", "ตั้งนาฬิกาปลุก")):
+            label_match = re.search(r"(?:ชื่อ|สำหรับ)\s+(.+)$", text, re.IGNORECASE)
+            label = label_match.group(1).strip() if label_match else "ตัวจับเวลา"
+            return Intent("set_timer", {"seconds": str(seconds or 0), "label": label})
+        if normalized.startswith(("เตือน", "ตั้งเตือน", "ตั้งนาฬิกาปลุก", "ตั้งปลุก", "ปลุก")):
             seconds = self._duration_seconds(normalized) or self._seconds_until_time(normalized)
-            label = re.sub(r"^(ตั้ง)?(เตือน|นาฬิกาปลุก)\s*", "", text.strip()).strip()
+            label = re.sub(r"^(ตั้ง)?(เตือน|นาฬิกาปลุก|ปลุก)\s*", "", text.strip()).strip()
+            label = re.sub(
+                r"\s*(?:ในอีก|อีก)?\s*\d+\s*(?:วินาที|นาที|ชั่วโมง|ชม\.?|seconds?|minutes?|hours?)\s*$",
+                "",
+                label,
+                flags=re.IGNORECASE,
+            ).strip()
             return Intent("set_reminder", {"seconds": str(seconds or 0), "label": label or "การแจ้งเตือน"})
         if any(term in normalized for term in ("กี่โมง", "ตอนนี้เวลา", "current time")):
             return Intent("get_current_time")
@@ -87,7 +95,18 @@ class IntentRouter:
             return Intent("get_system_status")
         if any(
             term in normalized
-            for term in ("มีแอพอะไร", "มีแอปอะไร", "แอพอะไรบ้าง", "แอปอะไรบ้าง", "โปรแกรมอะไรบ้าง")
+            for term in (
+                "มีแอพอะไร",
+                "มีแอปอะไร",
+                "แอพอะไรบ้าง",
+                "แอปอะไรบ้าง",
+                "โปรแกรมอะไรบ้าง",
+                "เปิดอะไรได้บ้าง",
+                "เปิดแอพไหนได้บ้าง",
+                "เปิดแอปไหนได้บ้าง",
+                "ทำอะไรได้บ้าง",
+                "ความสามารถอะไรบ้าง",
+            )
         ):
             return Intent("list_applications")
         if any(term in normalized for term in ("สถานะเครื่อง", "แบตเตอรี่", "cpu", "พื้นที่ดิสก์", "หน่วยความจำ", "wifi", "wi-fi")):

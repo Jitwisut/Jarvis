@@ -83,3 +83,6 @@ class Assistant:
             self.logs.add(text, intent_name, tool_name, "error", detail)
             await events.publish({"type": "state", "state": "ERROR", "message": detail})
             return {"reply": f"ขออภัยครับ {detail}", "intent": intent_name, "error": True}
+
+
+#ต้องมาทำต่อ
